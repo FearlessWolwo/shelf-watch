@@ -1,0 +1,1 @@
+"""ShelfWatch application package."""
