@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,7 +17,7 @@ def healthcheck() -> dict[str, str]:
 
 
 @router.get("/ready", status_code=status.HTTP_200_OK)
-def readiness(db: Session = Depends(get_db)) -> dict[str, str]:
+def readiness(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
     """Readiness check verifying connectivity to the database."""
     try:
         db.execute(text("SELECT 1"))

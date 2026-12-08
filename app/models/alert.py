@@ -1,5 +1,5 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, func, text
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class AlertType(str, Enum):
+class AlertType(StrEnum):
     """Supported warehouse alert types."""
 
     CRITICAL_LOW = "critical_low"

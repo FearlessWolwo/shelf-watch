@@ -37,7 +37,7 @@ def test_readiness_endpoint_returns_503_when_db_fails() -> None:
     def _override_broken_db() -> Generator[_BrokenSession, None, None]:
         yield _BrokenSession()
 
-    app.dependency_overrides[get_db] = _override_broken_db  # type: ignore[assignment]
+    app.dependency_overrides[get_db] = _override_broken_db
     try:
         client = TestClient(app)
         response = client.get("/ready")

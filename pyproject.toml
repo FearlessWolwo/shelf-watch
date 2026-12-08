@@ -16,7 +16,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-plugins = ["sqlalchemy.ext.mypy.plugin"]
 exclude = ["migrations/versions"]
 
 [tool.pytest.ini_options]
