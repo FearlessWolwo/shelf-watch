@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ShelfWatch{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  {% if current_user %}
+  <nav class="navbar">
+    <div class="navbar-left">
+      <a class="brand" href="/products">ShelfWatch</a>
+      <ul class="nav-links">
+        <li class="dropdown">
+          <a class="nav-link" href="/products">Products &#9662;</a>
+          <div class="dropdown-menu">
+            <a href="/products">List products</a>
+            <a href="/products/new">Create product</a>
+          </div>
+        </li>
+        <li><a class="nav-link" href="/alerts">Alert</a></li>
+        <li><a class="nav-link" href="/statistics">Statistics</a></li>
+      </ul>
+    </div>
+    <div class="navbar-right">
+      <span>{{ current_user.display_name }}</span>
+      <form method="post" action="/logout" style="margin: 0;">
+        <button type="submit" class="btn btn-secondary">Logout</button>
+      </form>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

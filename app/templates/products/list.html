@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Products - ShelfWatch{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h1 style="margin: 0;">Products</h1>
+    <a href="/products/new" class="btn btn-primary">Create product</a>
+  </div>
+
+  <form method="get" action="/products" class="toolbar">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="order" value="{{ order }}">
+    <input type="text" name="q" placeholder="Search by name or code..." value="{{ q }}">
+    <label style="display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 400;">
+      <input type="checkbox" name="critical_low_only" value="true" {% if critical_low_only %}checked{% endif %}>
+      Show only critical low
+    </label>
+    <button type="submit" class="btn btn-secondary">Apply</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        {% set next_name_order = "desc" if sort == "name" and order == "asc" else "asc" %}
+        {% set next_code_order = "desc" if sort == "code" and order == "asc" else "asc" %}
+        {% set next_count_order = "desc" if sort == "available_count" and order == "asc" else "asc" %}
+        <th>
+          <a href="/products?q={{ q }}&critical_low_only={{ 'true' if critical_low_only else 'false' }}&sort=name&order={{ next_name_order }}">
+            Name {% if sort == "name" %}{{ "▲" if order == "asc" else "▼" }}{% endif %}
+          </a>
+        </th>
+        <th>
+          <a href="/products?q={{ q }}&critical_low_only={{ 'true' if critical_low_only else 'false' }}&sort=code&order={{ next_code_order }}">
+            Code {% if sort == "code" %}{{ "▲" if order == "asc" else "▼" }}{% endif %}
+          </a>
+        </th>
+        <th>
+          <a href="/products?q={{ q }}&critical_low_only={{ 'true' if critical_low_only else 'false' }}&sort=available_count&order={{ next_count_order }}">
+            Available Count {% if sort == "available_count" %}{{ "▲" if order == "asc" else "▼" }}{% endif %}
+          </a>
+        </th>
+        <th>Critical Low Threshold</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for product in products %}
+      <tr class="clickable-row" onclick="window.location='/products/{{ product.id }}/stock'">
+        <td>{{ product.name }}</td>
+        <td>{{ product.code }}</td>
+        <td>{{ product.available_count }}</td>
+        <td>{{ product.critical_low_stock_amount }}</td>
+        <td>
+          {% if product.available_count < product.critical_low_stock_amount %}
+          <span class="badge badge-low">Critical Low</span>
+          {% endif %}
+          {% if product.id in restocked_product_ids %}
+          <span class="badge badge-restocked">Recently Restocked</span>
+          {% endif %}
+        </td>
+        <td onclick="event.stopPropagation();">
+          <form method="post" action="/products/{{ product.id }}/delete" style="margin: 0;"
+                onsubmit="return confirm('Delete this product and all related records?');">
+            <button type="submit" class="btn-danger-icon" title="Delete product" aria-label="Delete product">&#128465;</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" style="color: var(--muted);">No products found.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
