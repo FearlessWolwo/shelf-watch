@@ -1,0 +1,11 @@
+api:
+  replicaCount: 1
+
+fileService:
+  replicaCount: 1
+
+app:
+  debug: "true"
+
+postgres:
+  storageSize: 1Gi

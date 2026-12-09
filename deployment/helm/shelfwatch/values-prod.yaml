@@ -1,0 +1,18 @@
+api:
+  replicaCount: 2
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+fileService:
+  replicaCount: 2
+
+app:
+  debug: "false"
+
+postgres:
+  storageSize: 5Gi

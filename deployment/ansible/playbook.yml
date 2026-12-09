@@ -1,0 +1,20 @@
+---
+- name: Prepare clean ShelfWatch Kubernetes environment
+  hosts: local
+  vars:
+    cluster_name: shelfwatch
+    env_name: dev
+    namespace: "shelfwatch-{{ env_name }}"
+  tasks:
+    - name: Ensure local k3d cluster exists
+      ansible.builtin.command: "k3d cluster create {{ cluster_name }} --wait"
+      register: k3d_create
+      failed_when: k3d_create.rc != 0 and 'already exists' not in k3d_create.stderr
+      changed_when: k3d_create.rc == 0
+
+    - name: Deploy ShelfWatch via Helm
+      ansible.builtin.command: >
+        helm upgrade --install shelfwatch ../helm/shelfwatch
+        --namespace {{ namespace }} --create-namespace
+        -f ../helm/shelfwatch/values-{{ env_name }}.yaml
+      changed_when: true

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  APP_NAME: "ShelfWatch"
+  DEBUG: {{ .Values.app.debug | quote }}
+  FILE_SERVICE_URL: "http://{{ .Release.Name }}-file-service:{{ .Values.fileService.port }}"
+  POSTGRES_DB: {{ .Values.postgres.database | quote }}

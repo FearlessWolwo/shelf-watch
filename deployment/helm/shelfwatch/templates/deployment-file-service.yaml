@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-file-service
+spec:
+  replicas: {{ .Values.fileService.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-file-service
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-file-service
+    spec:
+      containers:
+        - name: file-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["uvicorn", "file_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
+          ports:
+            - containerPort: {{ .Values.fileService.port }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.fileService.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.fileService.port }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.fileService.resources | nindent 12 }}
