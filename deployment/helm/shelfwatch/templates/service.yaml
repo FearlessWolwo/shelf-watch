@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-api
+spec:
+  selector:
+    app: {{ .Release.Name }}-api
+  ports:
+    - port: 80
+      targetPort: {{ .Values.api.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-file-service
+spec:
+  selector:
+    app: {{ .Release.Name }}-file-service
+  ports:
+    - port: {{ .Values.fileService.port }}
+      targetPort: {{ .Values.fileService.port }}

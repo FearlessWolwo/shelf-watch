@@ -1,0 +1,37 @@
+image:
+  repository: ghcr.io/shelfwatch/shelfwatch
+  tag: latest
+  pullPolicy: IfNotPresent
+
+api:
+  replicaCount: 1
+  port: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+fileService:
+  replicaCount: 1
+  port: 8001
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+postgres:
+  image: postgres:16-alpine
+  database: shelfwatch
+  username: shelfwatch
+  password: change-me-in-values
+  storageSize: 1Gi
+
+app:
+  secretKey: change-me-in-values
+  debug: "false"

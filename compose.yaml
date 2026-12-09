@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-shelfwatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shelfwatch}
+      POSTGRES_DB: ${POSTGRES_DB:-shelfwatch}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shelfwatch}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  shelfwatch-file-service:
+    build: .
+    command: ["uvicorn", "file_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  shelfwatch-api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-shelfwatch}:${POSTGRES_PASSWORD:-shelfwatch}@postgres:5432/${POSTGRES_DB:-shelfwatch}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-local-env}
+      FILE_SERVICE_URL: http://shelfwatch-file-service:8001
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      shelfwatch-file-service:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - shelfwatch-api
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
