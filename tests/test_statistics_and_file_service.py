@@ -1,7 +1,6 @@
 from collections.abc import Generator
 from datetime import UTC, datetime
 
-from app.services.auth import SESSION_COOKIE_NAME, create_session_token, hash_password
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -11,6 +10,7 @@ from app.main import app
 from app.models.product import Product
 from app.models.stock_movement import StockMovement
 from app.models.user import User
+from app.services.auth import SESSION_COOKIE_NAME, create_session_token, hash_password
 from file_service.main import app as file_service_app
 
 
