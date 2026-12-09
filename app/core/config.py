@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     debug: bool = False
     database_url: str = "postgresql+psycopg://shelfwatch:shelfwatch@localhost:5432/shelfwatch"
     secret_key: str = "change-me-in-local-env"
+    file_service_url: str = "http://localhost:8001"
 
     model_config = SettingsConfigDict(
         env_file=".env",
