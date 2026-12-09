@@ -1,0 +1,62 @@
+{
+  "title": "ShelfWatch Observability",
+  "uid": "shelfwatch-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP Request Rate",
+      "targets": [
+        {
+          "expr": "sum(rate(shelfwatch_http_requests_total[5m])) by (status)",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "HTTP Error Rate (4xx/5xx)",
+      "targets": [
+        {
+          "expr": "sum(rate(shelfwatch_http_errors_total[5m])) / clamp_min(sum(rate(shelfwatch_http_requests_total[5m])), 1)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "API Response Time p95 (ms)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(shelfwatch_http_request_duration_seconds_bucket[5m])) by (le)) * 1000"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Stock Movements by Operation",
+      "targets": [
+        {
+          "expr": "sum(increase(shelfwatch_stock_movements_total[15m])) by (operation)",
+          "legendFormat": "{{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Alerts Triggered by Type",
+      "targets": [
+        {
+          "expr": "sum(increase(shelfwatch_alerts_total[15m])) by (alert_type)",
+          "legendFormat": "{{alert_type}}"
+        }
+      ]
+    }
+  ]
+}

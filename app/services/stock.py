@@ -2,6 +2,7 @@ import threading
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.observability import ALERTS_TOTAL, STOCK_MOVEMENTS_TOTAL
 from app.db.session import SessionLocal
 from app.models.alert import Alert, AlertType
 from app.models.product import Product
@@ -98,8 +99,10 @@ def apply_stock_movement(
         db.add(new_alert)
 
     db.commit()
+    STOCK_MOVEMENTS_TOTAL.labels(operation=operation).inc()
     if new_alert is not None:
         db.refresh(new_alert)
+        ALERTS_TOTAL.labels(alert_type=new_alert.alert_type.value).inc()
         if schedule_cleanup and new_alert.alert_type == AlertType.RECENTLY_RESTOCKED:
             schedule_restock_alert_cleanup(new_alert.id)
 
