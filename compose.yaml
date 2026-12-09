@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-shelfwatch}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shelfwatch}
@@ -10,10 +11,15 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shelfwatch}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-shelfwatch} -d ${POSTGRES_DB:-shelfwatch}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
 
   shelfwatch-file-service:
     build: .
@@ -28,6 +34,7 @@ services:
 
   shelfwatch-api:
     build: .
+    restart: on-failure
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-shelfwatch}:${POSTGRES_PASSWORD:-shelfwatch}@postgres:5432/${POSTGRES_DB:-shelfwatch}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-local-env}
@@ -39,6 +46,11 @@ services:
         condition: service_healthy
       shelfwatch-file-service:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     command: >
       sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
