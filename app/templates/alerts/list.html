@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts - ShelfWatch{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin-top: 0;">Active Alerts</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Product Name</th>
+        <th>Product Code</th>
+        <th>Alert Type</th>
+        <th>Triggered By</th>
+        <th>Created At</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for alert in alerts %}
+      <tr class="clickable-row" onclick="window.location='/products?q={{ alert.product.name | urlencode }}'">
+        <td>{{ alert.product.name }}</td>
+        <td>{{ alert.product.code }}</td>
+        <td>
+          {% if alert.alert_type.value == "critical_low" %}
+          <span class="badge badge-low">Critical Low</span>
+          {% else %}
+          <span class="badge badge-restocked">Recently Restocked</span>
+          {% endif %}
+        </td>
+        <td>{{ alert.creator.display_name }}</td>
+        <td>{{ alert.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" style="color: var(--muted);">No active alerts.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

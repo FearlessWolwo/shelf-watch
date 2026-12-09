@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.models.alert import Alert, AlertType
 from app.models.product import Product
 from app.models.user import User
+from app.services.stock import apply_stock_movement
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -189,3 +190,94 @@ def delete_product(
     db.delete(product)
     db.commit()
     return RedirectResponse(url="/products", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/{product_id}/stock", response_class=HTMLResponse)
+def stock_manager_page(
+    product_id: int,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> HTMLResponse:
+    """Render the stock manager form for a product."""
+    product = db.get(Product, product_id)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    active_alert = (
+        db.query(Alert)
+        .filter(Alert.product_id == product.id, Alert.is_active.is_(True))
+        .first()
+    )
+    return templates.TemplateResponse(
+        request,
+        "products/stock.html",
+        {
+            "current_user": current_user,
+            "product": product,
+            "active_alert": active_alert,
+            "errors": {},
+            "form": {"operation": "add", "amount": ""},
+        },
+    )
+
+
+@router.post("/{product_id}/stock", response_class=HTMLResponse)
+def stock_manager_submit(
+    product_id: int,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+    operation: Annotated[str, Form()] = "",
+    amount: Annotated[str, Form()] = "",
+) -> Response:
+    """Validate and apply a stock addition or removal."""
+    product = db.get(Product, product_id)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    errors: dict[str, str] = {}
+    if operation not in {"add", "remove"}:
+        errors["operation"] = "Operation must be add or remove."
+
+    parsed_amount: int | None = None
+    try:
+        parsed_amount = int(amount.strip())
+    except ValueError:
+        errors["amount"] = "Amount must be a positive integer."
+    else:
+        if parsed_amount <= 0:
+            errors["amount"] = "Amount must be a positive integer."
+        elif operation == "remove" and parsed_amount > product.available_count:
+            errors["amount"] = "Cannot remove more than the available count."
+
+    if errors or parsed_amount is None:
+        active_alert = (
+            db.query(Alert)
+            .filter(Alert.product_id == product.id, Alert.is_active.is_(True))
+            .first()
+        )
+        return templates.TemplateResponse(
+            request,
+            "products/stock.html",
+            {
+                "current_user": current_user,
+                "product": product,
+                "active_alert": active_alert,
+                "errors": errors,
+                "form": {"operation": operation, "amount": amount},
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    apply_stock_movement(
+        db=db,
+        product=product,
+        user_id=current_user.id,
+        operation=operation,
+        amount=parsed_amount,
+    )
+    return RedirectResponse(
+        url=f"/products/{product.id}/stock",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
