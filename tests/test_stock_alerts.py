@@ -1,6 +1,5 @@
 from collections.abc import Generator
 
-from app.services.auth import SESSION_COOKIE_NAME, create_session_token, hash_password
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -11,6 +10,7 @@ from app.models.alert import Alert, AlertType
 from app.models.product import Product
 from app.models.stock_movement import StockMovement
 from app.models.user import User
+from app.services.auth import SESSION_COOKIE_NAME, create_session_token, hash_password
 from app.services.stock import deactivate_restock_alert
 
 
