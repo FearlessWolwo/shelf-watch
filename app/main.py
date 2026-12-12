@@ -1,7 +1,9 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.alerts import router as alerts_router
 from app.api.auth import router as auth_router
@@ -17,8 +19,6 @@ from app.core.observability import (
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
-
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application instance."""
@@ -31,7 +31,17 @@ def create_app() -> FastAPI:
     application.middleware("http")(metrics_and_logging_middleware)
     application.add_api_route("/metrics", metrics_endpoint, methods=["GET"], tags=["observability"])
     application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-    application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @application.exception_handler(SQLAlchemyError)
+    async def sqlalchemy_exception_handler(
+        _request: Request,
+        _exc: SQLAlchemyError,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Database is temporarily unavailable. Please try again later."},
+        )
+
     application.include_router(health_router)
     application.include_router(auth_router)
     application.include_router(products_router)
