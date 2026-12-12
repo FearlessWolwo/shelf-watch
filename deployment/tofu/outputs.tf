@@ -1,6 +1,6 @@
 output "namespace" {
-  description = "Provisioned Kubernetes namespace"
-  value       = kubernetes_namespace.env.metadata[0].name
+  description = "Target Kubernetes namespace"
+  value       = var.namespace
 }
 
 output "helm_release_status" {
