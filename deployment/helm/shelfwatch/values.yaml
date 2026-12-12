@@ -1,5 +1,5 @@
 image:
-  repository: ghcr.io/shelfwatch/shelfwatch
+  repository: ghcr.io/fearlesswolwo/shelf-watch
   tag: latest
   pullPolicy: IfNotPresent
 

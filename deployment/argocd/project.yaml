@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: shelfwatch
+  namespace: argocd
+spec:
+  description: ShelfWatch warehouse application GitOps project
+  sourceRepos:
+    - https://github.com/FearlessWolwo/shelf-watch.git
+  destinations:
+    - namespace: shelfwatch-dev
+      server: https://kubernetes.default.svc
+    - namespace: shelfwatch-prod
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

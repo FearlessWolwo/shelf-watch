@@ -1,3 +1,6 @@
+image:
+  tag: latest
+
 api:
   replicaCount: 2
   resources:

@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shelfwatch-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: shelfwatch
+  source:
+    repoURL: https://github.com/FearlessWolwo/shelf-watch.git
+    targetRevision: main
+    path: deployment/helm/shelfwatch
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shelfwatch-prod
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
