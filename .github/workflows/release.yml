@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
   id-token: write
 
@@ -89,3 +89,16 @@ jobs:
           COSIGN_EXPERIMENTAL: "1"
         run: |
           cosign sign --yes "${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}"
+
+      - name: Update dev Helm image tag for Argo CD GitOps sync
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          sed -i "s/tag: .*/tag: sha-${SHORT_SHA}/" deployment/helm/shelfwatch/values-dev.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployment/helm/shelfwatch/values-dev.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(gitops): update dev image tag to sha-${SHORT_SHA} [skip ci]"
+            git push
+          fi
