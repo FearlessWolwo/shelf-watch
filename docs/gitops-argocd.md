@@ -10,13 +10,30 @@ Code modified -> GitHub Actions (CI + Release) -> GHCR (sha-<short> image) -> va
 - **Prod Application**: [deployment/argocd/application-prod.yaml](../deployment/argocd/application-prod.yaml) — manual sync gate deploying `values-prod.yaml` into `shelfwatch-prod`.
 
 ## Installing & Bootstrapping Argo CD (Local k3d / Kubernetes)
-```bash
-kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-kubectl apply -f deployment/argocd/project.yaml
-kubectl apply -f deployment/argocd/application-dev.yaml
-kubectl apply -f deployment/argocd/application-prod.yaml
-```
+1. Install Argo CD and wait for its CRDs and server to become ready:
+   ```bash
+   kubectl create namespace argocd
+   kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+   kubectl wait --for=condition=Established crd/applications.argoproj.io crd/appprojects.argoproj.io --timeout=120s
+   kubectl -n argocd rollout status deployment/argocd-server --timeout=180s
+   ```
+2. Apply the project and application manifests:
+   ```bash
+   kubectl apply -f deployment/argocd/project.yaml
+   kubectl apply -f deployment/argocd/application-dev.yaml
+   kubectl apply -f deployment/argocd/application-prod.yaml
+   ```
+3. Log in with the `argocd` CLI (port-forward in another terminal, or use `--core` with kubeconfig):
+   ```bash
+   # Option 1: Port-forward + login
+   kubectl -n argocd port-forward svc/argocd-server 8080:443
+   argocd admin initial-password -n argocd
+   argocd login localhost:8080 --insecure --username admin --password <initial-password>
+
+   # Option 2: Kubeconfig core mode (no port-forward required)
+   export ARGOCD_OPTS="--core"
+   kubectl config set-context --current --namespace=argocd
+   ```
 
 ## Release Promotion Test
 1. Push a change to `main`.

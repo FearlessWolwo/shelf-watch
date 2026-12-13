@@ -15,3 +15,14 @@ venv/
 .env
 .env.*
 !.env.example
+
+# OpenTofu / Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!*.tfvars.example
+
+# Database dumps
+*.dump

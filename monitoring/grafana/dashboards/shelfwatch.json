@@ -2,27 +2,54 @@
   "title": "ShelfWatch Observability",
   "uid": "shelfwatch-overview",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
-      "type": "timeseries",
-      "title": "HTTP Request Rate",
+      "type": "stat",
+      "title": "HTTP Error Rate (4xx/5xx)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2
+        }
+      },
       "targets": [
         {
-          "expr": "sum(rate(shelfwatch_http_requests_total[5m])) by (status)",
-          "legendFormat": "{{status}}"
+          "refId": "A",
+          "expr": "sum(rate(shelfwatch_http_errors_total[5m])) / clamp_min(sum(rate(shelfwatch_http_requests_total[5m])), 1)"
         }
       ]
     },
     {
       "id": 2,
-      "type": "stat",
-      "title": "HTTP Error Rate (4xx/5xx)",
+      "type": "timeseries",
+      "title": "HTTP Request Rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 18, "x": 6, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
       "targets": [
         {
-          "expr": "sum(rate(shelfwatch_http_errors_total[5m])) / clamp_min(sum(rate(shelfwatch_http_requests_total[5m])), 1)"
+          "refId": "A",
+          "expr": "sum(rate(shelfwatch_http_requests_total[5m])) by (status)",
+          "legendFormat": "HTTP {{status}}"
         }
       ]
     },
@@ -30,9 +57,21 @@
       "id": 3,
       "type": "timeseries",
       "title": "API Response Time p95 (ms)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        }
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(shelfwatch_http_request_duration_seconds_bucket[5m])) by (le)) * 1000"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum(rate(shelfwatch_http_request_duration_seconds_bucket[5m])) by (le)) * 1000",
+          "legendFormat": "p95 latency"
         }
       ]
     },
@@ -40,8 +79,14 @@
       "id": 4,
       "type": "timeseries",
       "title": "Stock Movements by Operation",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
       "targets": [
         {
+          "refId": "A",
           "expr": "sum(increase(shelfwatch_stock_movements_total[15m])) by (operation)",
           "legendFormat": "{{operation}}"
         }
@@ -51,8 +96,14 @@
       "id": 5,
       "type": "timeseries",
       "title": "Alerts Triggered by Type",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
       "targets": [
         {
+          "refId": "A",
           "expr": "sum(increase(shelfwatch_alerts_total[15m])) by (alert_type)",
           "legendFormat": "{{alert_type}}"
         }

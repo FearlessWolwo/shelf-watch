@@ -143,3 +143,57 @@ def test_deactivate_restock_alert_job(db_engine: Engine, db_session: Session) ->
     refreshed = db_session.get(Alert, alert.id)
     assert refreshed is not None
     assert refreshed.is_active is False
+
+
+def test_restock_alert_visible_only_to_other_users_on_alerts_page(db_session: Session) -> None:
+    restocker = User(
+        username="restocker",
+        display_name="Restocker User",
+        password_hash=hash_password("password123"),
+    )
+    coworker = User(
+        username="coworker",
+        display_name="Coworker User",
+        password_hash=hash_password("password123"),
+    )
+    db_session.add_all([restocker, coworker])
+    db_session.commit()
+    db_session.refresh(restocker)
+    db_session.refresh(coworker)
+
+    product = Product(
+        name="Teak Stool",
+        code="STL-01",
+        available_count=20,
+        critical_low_stock_amount=5,
+        created_by=restocker.id,
+    )
+    db_session.add(product)
+    db_session.commit()
+    db_session.refresh(product)
+
+    db_session.add(
+        Alert(
+            product_id=product.id,
+            alert_type=AlertType.RECENTLY_RESTOCKED,
+            is_active=True,
+            created_by=restocker.id,
+        )
+    )
+    db_session.commit()
+
+    def _override_get_db() -> Generator[Session, None, None]:
+        yield db_session
+
+    app.dependency_overrides[get_db] = _override_get_db
+    client = TestClient(app)
+    try:
+        client.cookies.set(SESSION_COOKIE_NAME, create_session_token(restocker.id))
+        self_resp = client.get("/alerts")
+        assert "Teak Stool" not in self_resp.text
+
+        client.cookies.set(SESSION_COOKIE_NAME, create_session_token(coworker.id))
+        other_resp = client.get("/alerts")
+        assert "Teak Stool" in other_resp.text
+    finally:
+        app.dependency_overrides.clear()
